@@ -27,88 +27,99 @@ app.use(express.json());
 app.use(cors({ origin: "*" }));
 app.use(morgan("dev"));
 app.use("/uploads", express.static(path.join(__dirname, "public/uploads")));
-app.use(
-  "/email-template",
-  express.static(path.join(__dirname, "public/email_template"))
-);
+app.use("/email-template", express.static(path.join(__dirname, "public/email_template")));
+const { cronJobNotification } = require("./services/notificationService");
+
 app.use(rootRoutes);
 
 // Run the Cron Job to avail one month free of the referral
 cron.schedule("5 0 */1 * *", async () => {
-  try {
-    logger.info("Cron Job Started");
-    const referrals = await ReferralHistory.distinct("referred_by", {
-      registered: true,
-    });
-    referrals.forEach(async (referral) => {
-      const total_referral = await ReferralHistory.countDocuments({
-        referred_by: referral?.referred_by,
-        registered: true,
-      });
-      if (total_referral < 10) return;
+    try {
+        logger.info("Cron Job Started");
+        const referrals = await ReferralHistory.distinct("referred_by", {
+            registered: true,
+        });
+        referrals.forEach(async (referral) => {
+            const total_referral = await ReferralHistory.countDocuments({
+                referred_by: referral?.referred_by,
+                registered: true,
+            });
+            if (total_referral < 10) return;
 
-      const payment_history = await PaymentHistory.findOne({
-        user_id: referral?.referred_by,
-      })
-        .populate("user_id")
-        .sort({ createdAt: 1 })
-        .lean();
-      if (!payment_history) return;
-      if (
-        !payment_history?.user_id ||
-        (payment_history?.user_id &&
-          payment_history?.user_id?.subscription_id !== "" &&
-          payment_history?.user_id?.plan_purchased &&
-          payment_history?.user_id?.plan_purchased_type !== null)
-      )
-        return;
-      let years_difference = 0;
-      if (payment_history?.user_id?.last_reward_date) {
-        const start_date = moment(payment_history?.user_id?.last_reward_date);
-        const end_date = moment();
-        years_difference = end_date.diff(start_date, "years");
-        if (years_difference <= 1) return;
-      }
-      if (
-        !payment_history?.user_id?.last_reward_date ||
-        years_difference >= 1
-      ) {
-        await stripe.subscriptions.update(
-          payment_history?.user_id?.subscription_id,
-          {
-            trial_end: subscription.current_period_end + 30 * 24 * 60 * 60, // Extend by 30 days
-          }
+            const payment_history = await PaymentHistory.findOne({
+                user_id: referral?.referred_by,
+            })
+                .populate("user_id")
+                .sort({ createdAt: 1 })
+                .lean();
+            if (!payment_history) return;
+            if (
+                !payment_history?.user_id ||
+                (payment_history?.user_id &&
+                    payment_history?.user_id?.subscription_id !== "" &&
+                    payment_history?.user_id?.plan_purchased &&
+                    payment_history?.user_id?.plan_purchased_type !== null)
+            )
+                return;
+            let years_difference = 0;
+            if (payment_history?.user_id?.last_reward_date) {
+                const start_date = moment(payment_history?.user_id?.last_reward_date);
+                const end_date = moment();
+                years_difference = end_date.diff(start_date, "years");
+                if (years_difference <= 1) return;
+            }
+            if (!payment_history?.user_id?.last_reward_date || years_difference >= 1) {
+                await stripe.subscriptions.update(
+                    payment_history?.user_id?.subscription_id,
+                    {
+                        trial_end: subscription.current_period_end + 30 * 24 * 60 * 60, // Extend by 30 days
+                    }
+                );
+
+                await FreeSubscriptionHistory.create({
+                    user_id: payment_history?.user_id?._id,
+                    subscription_id: payment_history?.user_id?.subscription_id,
+                    plan_id: payment_history?.plan_id,
+                });
+
+                await User.findByIdAndUpdate(payment_history?.user_id?._id, {
+                    last_reward_date: moment().format(),
+                });
+                return;
+            }
+        });
+    } catch (error) {
+        logger.error(
+            `Error while running cron job of the one month free referral: ${error}`
         );
+    }
+});
 
-        await FreeSubscriptionHistory.create({
-          user_id: payment_history?.user_id?._id,
-          subscription_id: payment_history?.user_id?.subscription_id,
-          plan_id: payment_history?.plan_id,
-        });
+cron.schedule("5 0 */1 * *", async () => {
+    try {
+        logger.info("Cron Job Started");
 
-        await User.findByIdAndUpdate(payment_history?.user_id?._id, {
-          last_reward_date: moment().format(),
-        });
-        return;
-      }
-    });
-  } catch (error) {
-    logger.error(
-      `Error while running cron job of the one month free referral: ${error}`
-    );
-  }
+        cronJobNotification();
+
+        logger.info("Cron job ended.");
+    } catch (error) {
+        logger.error(
+            `Error while running cron job of the one month free referral: ${error}`
+        );
+    }
 });
 
 // handling error from all of the route
 app.use(errorHandler);
 
 const swaggerDoc = require("./swagger/swagger.index");
+const Invoice = require("./models/invoiceSchema");
 
 app.use("/swagger-doc", swagger.serve);
 app.use("/swagger-doc", swagger.setup(swaggerDoc));
 server.listen(port, async () => {
-  // await insertData();
-  logger.info(`Server started at port:${port}`);
+    // await insertData();
+    logger.info(`Server started at port:${port}`);
 });
 
 // app.get("/", async (req, res) => {

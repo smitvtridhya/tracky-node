@@ -78,5 +78,8 @@
   "usernameAlreadyExist": "Username is already taken. please choose another one.",
   "invalidUsername": "Username should contain upper alphabets, lower alphabets, numbers, underscore, and dashes.",
   "inactiveAccount": "Your account has been suspended.",
-  "settingsUpdate": "Settings updated successfully."
+  "settingsUpdate": "Settings updated successfully.",
+  "notificationRead": "Notification read successfully.",
+  "notificationFetched": "Notification fetched successfully.",
+  "notificationSend": "Notification send successfully."
 }
