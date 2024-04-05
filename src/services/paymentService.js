@@ -109,16 +109,25 @@ class PaymentService {
 
             // Verify the webhook signature
             const event = stripe.webhooks.constructEvent(payloadString, header, secret);
-            logger.info("Events..", event.type);
+            // logger.info("Events..", event.type);
 
             if (event.type === "checkout.session.completed") {
-                console.log("checkout event start............");
+                logger.info("checkout event start............");
+                logger.info("checkout event type......", event.type);
                 const data = payload?.data?.object;
                 const user = await User.findById(data?.metadata?.user_id).lean();
+
+                console.log("user.....", user);
+
+                const payment = await PaymentHistory.findOne({
+                    user_id: user._id,
+                }).lean();
+                // console.log("payment.......", payment);
 
                 const plan = await StripePlan.findOne({
                     plan_id: data?.metadata?.plan_id,
                 }).lean();
+                // console.log("plan_id", plan._id);
 
                 const paymentObj = {
                     session_id: data?.id,
@@ -130,8 +139,14 @@ class PaymentService {
                     active: true,
                 };
 
-                if (user?.subscription_id)
-                    await stripe.subscriptions.cancel(user?.subscription_id);
+                // console.log("user?.subscription_id....", user?.subscription_id);
+                if (user?.subscription_id) {
+                    try {
+                        await stripe.subscriptions.cancel(user?.subscription_id);
+                    } catch (error) {
+                        console.log("---------");
+                    }
+                }
                 await Promise.all([
                     PaymentHistory.updateMany(
                         { user_id: data?.metadata?.user_id },

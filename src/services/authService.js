@@ -202,6 +202,10 @@ class AuthService {
                         return referral_registered;
                     }
                 }
+
+                const action_name = "googleSignSuccess";
+                await sendNotification(action_name, createUser._id);
+
                 return this.tokenGenerator(userResponse);
             } else {
                 return this.tokenGenerator(existingUser);
@@ -312,6 +316,9 @@ class AuthService {
                         return referral_registered;
                     }
                 }
+
+                const action_name = "appleSignSuccess";
+                await sendNotification(action_name, createUser._id);
                 return this.tokenGenerator(userResponse);
             }
             return this.tokenGenerator(existingUser);

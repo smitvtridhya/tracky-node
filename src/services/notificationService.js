@@ -7,6 +7,10 @@ const logger = require("../logger");
 const { returnMessage } = require("../utils/utils");
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
+function capitalizeFirstLetter(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
 // Send Notification
 const sendNotification = async (payload, id) => {
     try {
@@ -23,6 +27,9 @@ const sendNotification = async (payload, id) => {
         };
 
         const user = await User.findById(id).lean();
+        user.first_name = capitalizeFirstLetter(user.first_name);
+        user.last_name = capitalizeFirstLetter(user.last_name);
+
         const admin = await Admin.findOne({}).lean();
 
         const createAndEmitNotification = async (userId, messageType) => {
@@ -40,42 +47,66 @@ const sendNotification = async (payload, id) => {
 
         let message;
 
-        if (payload === "newUserRegisterSuccess") {
-            let newMessage = `Congratulation You Have Successfully Registered.`;
+        if (payload === "googleSignSuccess") {
+            let newMessage = `Welcome to the Tracky ${
+                user.first_name + " " + user.last_name
+            }.`;
             await createAndEmitNotification(id, newMessage);
 
             message = `${
                 user.first_name + " " + user.last_name
-            } Registered as a new user`;
+            }  new user registered suceessfully.`;
+            await createAndEmitNotification(admin._id, message);
+        } else if (payload === "appleSignSuccess") {
+            let newMessage = `Welcome to the Tracky ${
+                user.first_name + " " + user.last_name
+            }.`;
+            await createAndEmitNotification(id, newMessage);
+
+            message = `${
+                user.first_name + " " + user.last_name
+            }  new user registered suceessfully.`;
+            await createAndEmitNotification(admin._id, message);
+        } else if (payload === "newUserRegisterSuccess") {
+            let newMessage = `Welcome to the Tracky ${
+                user.first_name + " " + user.last_name
+            }.`;
+            await createAndEmitNotification(id, newMessage);
+
+            message = `${
+                user.first_name + " " + user.last_name
+            }  new user registered suceessfully.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "userDeletedSuccess") {
-            message = `${user.first_name + " " + user.last_name} User deleted.`;
+            message = `${
+                user.first_name + " " + user.last_name
+            } user is deleted the account.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "ChangePasswordSuccess") {
-            message = `Password changed successfully.`;
+            message = `Your Password changed successfully.`;
             await createAndEmitNotification(id, message);
         } else if (payload === "paymentSuccess") {
-            let newMessage = `Your Onboard is completed and payment successfull.`;
+            let newMessage = ` Your Onboard process is completed successfully with payment.`;
             await createAndEmitNotification(id, newMessage);
 
             message = `${
                 user.first_name + " " + user.last_name
-            } Onboard completed and successfully made a payment.`;
+            } Onboarded successfully with payment.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "freeTrialEnd") {
-            message = `Your free trial period is end tomorrow.`;
+            message = `Your free trial period is ending tomorrow.`;
             await createAndEmitNotification(id, message);
         } else if (payload === "subEndBeforeThreeDay") {
-            message = `Your subcription period is end after three days.`;
+            message = `Your subscription is ending after three days.`;
             await createAndEmitNotification(id, message);
         } else if (payload === "subEndBeforeTwoDay") {
-            message = `Your subcription period is end after two days.`;
+            message = `Your subscription is ending after two days.`;
             await createAndEmitNotification(id, message);
         } else if (payload === "subEndBeforeOneDay") {
-            message = `Your subcription period is end tomorrow.`;
+            message = `Your subscription is ending tomorrow.`;
             await createAndEmitNotification(id, message);
         } else if (payload === "subEndDay") {
-            message = `Your subcription period is end today.`;
+            message = `Your subscription is ending today.`;
             await createAndEmitNotification(id, message);
         }
 
