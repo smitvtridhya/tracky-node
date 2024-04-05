@@ -16,6 +16,7 @@ exports.socket_connection = (http_server) => {
                 "http://104.248.10.11:4014",
                 "http://localhost:4016",
                 "http://localhost",
+                "http://104.248.10.11:4016",
             ],
         },
     });
@@ -56,7 +57,7 @@ exports.eventEmitter = (event_name, payload, user_id) => {
 
     try {
         if (user_id) {
-            console.log("Inside.....", event_name, payload, user_id);
+            // console.log("Inside.....", event_name, payload, user_id);
             io.to(user_id.toString()).emit(event_name, payload);
 
             // user_id.forEach((user_id) => {
