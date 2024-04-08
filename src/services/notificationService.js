@@ -55,7 +55,7 @@ const sendNotification = async (payload, id) => {
 
             message = `${
                 user.first_name + " " + user.last_name
-            }  new user registered suceessfully.`;
+            } new user registered suceessfully.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "appleSignSuccess") {
             let newMessage = `Welcome to the Tracky ${
@@ -65,7 +65,7 @@ const sendNotification = async (payload, id) => {
 
             message = `${
                 user.first_name + " " + user.last_name
-            }  new user registered suceessfully.`;
+            } new user registered suceessfully.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "newUserRegisterSuccess") {
             let newMessage = `Welcome to the Tracky ${
@@ -75,7 +75,7 @@ const sendNotification = async (payload, id) => {
 
             message = `${
                 user.first_name + " " + user.last_name
-            }  new user registered suceessfully.`;
+            } new user registered suceessfully.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "userDeletedSuccess") {
             message = `${
@@ -86,12 +86,20 @@ const sendNotification = async (payload, id) => {
             message = `Your Password changed successfully.`;
             await createAndEmitNotification(id, message);
         } else if (payload === "paymentSuccess") {
-            let newMessage = ` Your Onboard process is completed successfully with payment.`;
+            let newMessage = `Your Onboard process is completed successfully with payment.`;
             await createAndEmitNotification(id, newMessage);
 
             message = `${
                 user.first_name + " " + user.last_name
             } Onboarded successfully with payment.`;
+            await createAndEmitNotification(admin._id, message);
+        } else if (payload === "planChangedSuccess") {
+            let newMessage = `Your plan changed successfully with payment.`;
+            await createAndEmitNotification(id, newMessage);
+
+            message = `${
+                user.first_name + " " + user.last_name
+            } changed there plan successfully with payment.`;
             await createAndEmitNotification(admin._id, message);
         } else if (payload === "freeTrialEnd") {
             message = `Your free trial period is ending tomorrow.`;

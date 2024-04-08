@@ -63,8 +63,6 @@ class PaymentService {
 
     checkoutSession = async (payload, user) => {
         try {
-            const thirtyMinutesInDays = Math.ceil(30 / (24 * 60)); // Convert 30 minutes to days and round up
-
             const session = await stripe.checkout.sessions.create({
                 payment_method_types: ["card"],
                 line_items: [
@@ -114,15 +112,11 @@ class PaymentService {
             if (event.type === "checkout.session.completed") {
                 logger.info("checkout event start............");
                 logger.info("checkout event type......", event.type);
+
                 const data = payload?.data?.object;
+
                 const user = await User.findById(data?.metadata?.user_id).lean();
-
-                console.log("user.....", user);
-
-                const payment = await PaymentHistory.findOne({
-                    user_id: user._id,
-                }).lean();
-                // console.log("payment.......", payment);
+                // console.log("user........", user);
 
                 const plan = await StripePlan.findOne({
                     plan_id: data?.metadata?.plan_id,
@@ -139,14 +133,47 @@ class PaymentService {
                     active: true,
                 };
 
-                // console.log("user?.subscription_id....", user?.subscription_id);
                 if (user?.subscription_id) {
-                    try {
-                        await stripe.subscriptions.cancel(user?.subscription_id);
-                    } catch (error) {
-                        console.log("---------");
-                    }
+                    logger.info("Plan changed start.........");
+
+                    await stripe.subscriptions.cancel(user?.subscription_id);
+                    await Promise.all([
+                        PaymentHistory.updateMany(
+                            { user_id: data?.metadata?.user_id },
+                            { active: false }
+                        ),
+                        PaymentHistory.create(paymentObj),
+                        User.findByIdAndUpdate(data?.metadata?.user_id, {
+                            subscription_id: data?.subscription,
+                            plan_purchased_type: plan?.interval,
+                        }),
+                    ]);
+
+                    const invoicetObj = {
+                        session_id: data?.id,
+                        invoice_id: data?.invoice,
+                        plan_id: data?.metadata?.plan_id,
+                        user_id: data?.metadata?.user_id,
+                        interval: plan?.interval,
+                        subscription_id: data?.subscription,
+                        amount: data?.amount_total / 100,
+                    };
+
+                    await Invoice.create(invoicetObj);
+                    // console.log("createdInvoice.......", createdInvoice);
+                    eventEmitter(
+                        "PAYMENT_SUCCESS",
+                        { data: "Payment done successFully" },
+                        data?.metadata?.user_id
+                    );
+
+                    logger.info("Plan changed end.........");
+                    const action_name = "planChangedSuccess";
+                    await sendNotification(action_name, data?.metadata?.user_id);
+
+                    return true;
                 }
+
                 await Promise.all([
                     PaymentHistory.updateMany(
                         { user_id: data?.metadata?.user_id },
@@ -171,7 +198,7 @@ class PaymentService {
                     amount: data?.amount_total / 100,
                 };
 
-                const createdInvoice = await Invoice.create(invoicetObj);
+                await Invoice.create(invoicetObj);
                 // console.log("createdInvoice.......", createdInvoice);
                 console.log("checkout session event end..........");
                 eventEmitter(
@@ -184,9 +211,8 @@ class PaymentService {
                 await sendNotification(action_name, data?.metadata?.user_id);
 
                 return true;
-            }
-            if (event.type === "invoice.created") {
-                console.log("invoice.created event start.....", event.type);
+            } else if (event.type === "invoice.created") {
+                console.log("Invoice created event start.....", event.type);
 
                 const data = payload?.data?.object;
                 // console.log("data.................", data);
@@ -212,7 +238,7 @@ class PaymentService {
                         subscription_id: data?.subscription,
                         amount: data?.total / 100,
                     };
-                    const createdInvoice = await Invoice.create(invoicetObj);
+                    await Invoice.create(invoicetObj);
                     // console.log("createdInvoice.......", createdInvoice);
 
                     return true;

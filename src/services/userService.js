@@ -403,6 +403,12 @@ class UserService {
                         },
                     },
                     {
+                        email: {
+                            $regex: searchObj.search.toLowerCase(),
+                            $options: "i",
+                        },
+                    },
+                    {
                         status: {
                             $regex: searchObj.search.toLowerCase(),
                             $options: "i",
@@ -428,9 +434,8 @@ class UserService {
                     },
                 },
                 {
-                    $unwind: "$role_Data",
+                    $unwind: { path: "$role_Data", preserveNullAndEmptyArrays: true },
                 },
-
                 {
                     $match: queryObj,
                 },
@@ -552,7 +557,9 @@ class UserService {
             ];
 
             if (user_exist?.subscription_id)
-                promise_array.push(stripe.subscriptions.cancel(user_id?.subscription_id));
+                promise_array.push(
+                    stripe.subscriptions.cancel(user_exist?.subscription_id)
+                );
 
             await Promise.all(promise_array);
             return true;
