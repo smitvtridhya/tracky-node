@@ -32,8 +32,9 @@ class AuthService {
             const user = await User.findOne({
                 email: payload.email,
                 is_deleted: false,
-                status: "Acitve",
+                status: "Active",
             }).lean();
+
             if (user) return returnMessage("userExists");
 
             payload.password = await bcrypt.hash(payload.password, 12);
