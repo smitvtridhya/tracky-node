@@ -18,6 +18,7 @@ exports.socket_connection = (http_server) => {
         "http://localhost",
         "http://104.248.10.11:4016",
         "http://134.209.154.30:4016",
+        "http://134.209.154.30:4014",
         "http://134.209.154.30",
       ],
     },
